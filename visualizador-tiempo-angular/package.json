@@ -1,0 +1,30 @@
+{
+  "name": "visualizador-tiempo-angular",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve --open",
+    "build": "ng build",
+    "test": "ng test",
+    "lint": "ng lint"
+  },
+  "dependencies": {
+    "@angular/animations": "16.1.7",
+    "@angular/common": "16.1.7",
+    "@angular/compiler": "16.1.7",
+    "@angular/core": "16.1.7",
+    "@angular/forms": "16.1.7",
+    "@angular/platform-browser": "16.1.7",
+    "@angular/platform-browser-dynamic": "16.1.7",
+    "rxjs": "^7.8.1",
+    "tslib": "^2.6.0",
+    "zone.js": "~0.13.3"
+  },
+  "devDependencies": {
+    "@angular/cli": "16.1.7",
+    "@angular/compiler-cli": "16.1.7",
+    "@angular-devkit/build-angular": "16.1.7",
+    "typescript": "~5.1.6"
+  }
+}

@@ -1,0 +1,172 @@
+<main>
+  <section class="form-card" *ngIf="!isAuthenticated">
+    <div class="header-row">
+      <div>
+        <h1>Visualizador del Tiempo</h1>
+        <p>Regístrate o inicia sesión para acceder a una colección de visualizadores únicos del paso del tiempo.</p>
+      </div>
+      <button (click)="toggleAuthMode()">{{ authMode === 'login' ? 'Ir a Registrar' : 'Ir a Iniciar sesión' }}</button>
+    </div>
+
+    <form class="auth-form" (ngSubmit)="authMode === 'login' ? login() : register()">
+      <label>
+        Correo electrónico
+        <input type="email" required [(ngModel)]="email" name="email" placeholder="ejemplo@mail.com" />
+      </label>
+      <label>
+        Contraseña
+        <input type="password" required [(ngModel)]="password" name="password" placeholder="Contraseña" />
+      </label>
+      <button type="submit">{{ authMode === 'login' ? 'Iniciar sesión' : 'Registrarme' }}</button>
+      <p class="error" *ngIf="errorMessage">{{ errorMessage }}</p>
+    </form>
+
+    <div class="visualizer-description">
+      <p>Una demostración auténtica del concepto de tiempo en Angular. Cada visualizador reemplaza el concepto tradicional de reloj con una experiencia intuitiva y animada.</p>
+    </div>
+  </section>
+
+  <section *ngIf="isAuthenticated" class="dashboard-card">
+    <div class="header-row">
+      <div>
+        <h1>Bienvenido, {{ currentUser }}</h1>
+        <p class="status-pill">Sesión activa</p>
+      </div>
+      <button class="secondary" (click)="logout()">Cerrar sesión</button>
+    </div>
+
+    <div class="visualizer-panel">
+      <div class="control-row">
+        <label>
+          Visualizador
+          <select [(ngModel)]="selectedVisualizer" name="selectedVisualizer">
+            <option *ngFor="let item of visualizers" [value]="item.id">{{ item.name }}</option>
+          </select>
+        </label>
+
+        <label>
+          Ajuste del tiempo
+          <input type="range" min="-43200" max="43200" step="60" [value]="timeOffsetSeconds" (input)="updateOffset($any($event.target).value)" />
+        </label>
+      </div>
+
+      <div class="time-labels">
+        <div><strong>Hora simulada:</strong> {{ formatTwoDigits(hours) }}:{{ formatTwoDigits(minutes) }}:{{ formatTwoDigits(seconds) }}</div>
+        <div><strong>Fecha actual:</strong> {{ formatDate(displayTime) }}</div>
+        <div><strong>Offset:</strong> {{ displayOffsetLabel }} desde tiempo real</div>
+      </div>
+
+      <div class="visualizer-area">
+        <ng-container [ngSwitch]="selectedVisualizer">
+          <section *ngSwitchCase="1" class="visualizer-card clock-card">
+            <div class="clock-face">
+              <div class="clock-markers"></div>
+              <div class="hand hour" [style.transform]="'rotate(' + hourRotation + 'deg)'" aria-label="Hora"></div>
+              <div class="hand minute" [style.transform]="'rotate(' + minuteRotation + 'deg)'" aria-label="Minuto"></div>
+              <div class="hand second" [style.transform]="'rotate(' + secondRotation + 'deg)'" aria-label="Segundo"></div>
+              <div class="clock-center"></div>
+            </div>
+            <p>{{ visualizers[0].description }}</p>
+          </section>
+
+          <section *ngSwitchCase="2" class="visualizer-card digital-card">
+            <div class="digital-clock">
+              <div class="digital-time">{{ formatTwoDigits(hours) }}:{{ formatTwoDigits(minutes) }}:{{ formatTwoDigits(seconds) }}</div>
+              <div class="digital-date">{{ formatDate(displayTime) }}</div>
+              <div class="digital-segments">
+                <div class="segment">{{ formatTwoDigits(hours) }}</div>
+                <div class="segment">{{ formatTwoDigits(minutes) }}</div>
+                <div class="segment">{{ formatTwoDigits(seconds) }}</div>
+              </div>
+            </div>
+            <p>{{ visualizers[1].description }}</p>
+          </section>
+
+          <section *ngSwitchCase="3" class="visualizer-card sun-cycle-card">
+            <div class="sky-panel">
+              <div class="sun" [style.left]="sunPosition + '%'" [style.transform]="'translateX(-50%) scale(' + (0.9 + Math.sin(displayTime.getSeconds() / 60 * Math.PI * 2) * 0.08) + ')'"></div>
+              <div class="star" [style.opacity]="hours < 6 || hours > 18 ? 1 : 0" [style.left]="(sunPosition + 20) % 100 + '%'" ></div>
+              <div class="star" [style.opacity]="hours < 6 || hours > 18 ? 0.65 : 0" [style.left]="(sunPosition + 60) % 100 + '%'" ></div>
+            </div>
+            <p>{{ visualizers[2].description }}</p>
+          </section>
+
+          <section *ngSwitchCase="4" class="visualizer-card pendulum-card">
+            <div class="pendulum-frame">
+              <div class="pendulum-orb" [style.transform]="'translateY(' + (20 + (minutePercent / 100) * 60) + 'px)'" ></div>
+              <div class="pendulum-ring" [style.transform]="'rotate(' + pendulumAngle + 'deg)'"></div>
+            </div>
+            <p>{{ visualizers[3].description }}</p>
+          </section>
+
+          <section *ngSwitchCase="5" class="visualizer-card candle-card">
+            <div class="candle-holder antique-candle">
+              <div class="candle-base antique-base"></div>
+              <div class="candle-body antique-body" [style.height]="(155 + hourPercent * 1.05) + 'px'" [style.width]="(54 + secondPercent * 0.04) + 'px'" [style.borderRadius]="(18 + secondPercent * 0.01) + 'px ' + (18 + secondPercent * 0.01) + 'px 14px 14px'"></div>
+              <div class="candle-wick antique-wick" [style.top]="(8 + (100 - hourPercent) * 0.02) + 'px'"></div>
+              <div class="flame antique-flame" [style.transform]="'scale(' + flameScale + ')'" [style.top]="(2 + (100 - hourPercent) * 0.01) + 'px'" [style.height]="(44 + (100 - hourPercent) * 0.02) + 'px'"></div>
+              <div class="wax-pool antique-pool" [style.width]="(32 + minutePercent * 0.13) + 'px'" [style.bottom]="(10 + secondPercent * 0.01) + 'px'"></div>
+            </div>
+            <p>{{ visualizers[4].description }}</p>
+          </section>
+
+          <section *ngSwitchCase="6" class="visualizer-card bars-card">
+            <div class="fill-bar hour-bar"><span [style.width]="hourPercent + '%'">Horas {{ formatTwoDigits(hours) }}</span></div>
+            <div class="fill-bar minute-bar"><span [style.width]="minutePercent + '%'">Minutos {{ formatTwoDigits(minutes) }}</span></div>
+            <div class="fill-bar second-bar"><span [style.width]="secondPercent + '%'">Segundos {{ formatTwoDigits(seconds) }}</span></div>
+            <p>{{ visualizers[5].description }}</p>
+          </section>
+
+          <section *ngSwitchCase="7" class="visualizer-card spiral-card">
+            <div class="spiral-base">
+              <div class="spiral-track"></div>
+              <div class="spiral-progress" [style.transform]="'rotate(' + (spiralProgress * 360) + 'deg)'"></div>
+              <div class="spiral-dot" [style.transform]="'rotate(' + (spiralProgress * 360) + 'deg) translateY(-90px)'"></div>
+              <div class="spiral-center"></div>
+            </div>
+            <p>{{ visualizers[6].description }}</p>
+          </section>
+
+          <section *ngSwitchCase="8" class="visualizer-card binary-card">
+            <div class="binary-row">
+              <span *ngFor="let bit of hourBits" [class.on]="bit === 1"></span>
+            </div>
+            <div class="binary-row">
+              <span *ngFor="let bit of minuteBits" [class.on]="bit === 1"></span>
+            </div>
+            <div class="binary-row">
+              <span *ngFor="let bit of secondBits" [class.on]="bit === 1"></span>
+            </div>
+            <small>Horas / Minutos / Segundos</small>
+            <p>{{ visualizers[7].description }}</p>
+          </section>
+
+          <section *ngSwitchCase="9" class="visualizer-card pulse-card">
+            <div class="pulse-wave" [style.transform]="'scaleY(' + (0.2 + hourPercent / 100) + ')'">Hora</div>
+            <div class="pulse-wave" [style.transform]="'scaleY(' + (0.2 + minutePercent / 100) + ')'">Minuto</div>
+            <div class="pulse-wave" [style.transform]="'scaleY(' + (0.2 + secondPercent / 100) + ')'">Segundo</div>
+            <p>{{ visualizers[8].description }}</p>
+          </section>
+
+          <section *ngSwitchCase="10" class="visualizer-card orbit-card">
+            <div class="orbit-scene">
+              <div class="orbit orbit-hour">
+                <div class="body body-hour" [style.transform]="'rotate(' + orbitHourPosition + 'deg) translateX(90px)'"></div>
+              </div>
+              <div class="orbit orbit-minute">
+                <div class="body body-minute" [style.transform]="'rotate(' + orbitMinutePosition + 'deg) translateX(62px)'"></div>
+              </div>
+              <div class="orbit orbit-second">
+                <div class="body body-second" [style.transform]="'rotate(' + orbitSecondPosition + 'deg) translateX(35px)'"></div>
+              </div>
+              <div class="orbit-center"></div>
+            </div>
+            <p>{{ visualizers[9].description }}</p>
+          </section>
+
+
+        </ng-container>
+      </div>
+    </div>
+  </section>
+</main>
